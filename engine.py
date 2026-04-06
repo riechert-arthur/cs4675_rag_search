@@ -1,6 +1,7 @@
 from bs4 import BeautifulSoup
 from typing import Generator
 from sentence_transformers import CrossEncoder
+from utils import timed
 
 """
 API for executing a search.
@@ -50,7 +51,8 @@ def chunk_doc(doc: str, chunk_size: int = 500) -> Generator[str, None, None]:
     for i in range(0, len(doc), chunk_size):
         yield doc[i:i+chunk_size]
 
-def rrf_results(q: str) -> list[dict]:
+@timed("vector_search")
+def vector_search(q: str) -> list[dict]:
     """
     Retrieve results from the RRF API.
 
@@ -61,7 +63,7 @@ def rrf_results(q: str) -> list[dict]:
         list[dict]: The results from the RRF API.
     """
 
-    # Placeholder for now
+    # Placeholder for vector index retrieval for now.
     return [
         {
             "title": "Result 1",
@@ -90,6 +92,17 @@ def rrf_results(q: str) -> list[dict]:
         },
     ]
 
+
+@timed("rrf")
+def rrf(results: list[dict]) -> list[dict]:
+    # Placeholder for reciprocal rank fusion.
+    return results
+
+
+@timed("scoring")
+def score_pairs(encoder: CrossEncoder, pairs: list[tuple[str, str]]):
+    return encoder.predict(pairs)
+
 def execute_search(q: str, encoder: CrossEncoder) -> list[dict]:
 
     res = []
@@ -97,7 +110,8 @@ def execute_search(q: str, encoder: CrossEncoder) -> list[dict]:
     if not q:
         return res
 
-    search_results = rrf_results(q)
+    vector_results = vector_search(q)
+    search_results = rrf(vector_results)
 
     # We chunk the data here to ensure that the model can capture the context on cheaper model..
     # The text we'll show the user in the search results is the closest matching chunk.
@@ -116,7 +130,7 @@ def execute_search(q: str, encoder: CrossEncoder) -> list[dict]:
                 }
             )
 
-    scores = encoder.predict(pairs)
+    scores = score_pairs(encoder, pairs)
     for score, meta in zip(scores, pair_meta):
         res.append({
             "url": meta["url"],
