@@ -1,2 +1,1 @@
-fastapi
-uvicorn
+cachetools==7.0.5
